@@ -40,9 +40,10 @@ def test_summary_actual_models_public_outputs_and_open_final(kind, classificatio
     text = visible(app)
     for model in (result.routing.search_model, result.routing.analyst_model, result.routing.writer_model):
         assert model in text
+    assert [tab.label for tab in app.tabs] == ["Sources & Evidence", "Agent Pipeline", "Execution & Routing"]
     for name, output in zip(("Web Searcher", "Research Analyst", "Technical Writer"), result.agents):
-        section = next(section for section in app.expander if section.label == f"{name} Output")
-        assert section.markdown[0].value == output.output_text
+        assert f"{name} Output" in [h.value for h in app.subheader]
+        assert output.output_text in [m.value for m in app.markdown]
     assert any(header.value == "Final Research Answer" for header in app.subheader)
     assert result.final_answer in [item.value for item in app.markdown]
     assert all(result.final_answer not in [item.value for item in section.markdown] for section in app.expander)

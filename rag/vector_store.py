@@ -48,6 +48,31 @@ class ChromaVectorStore:
         except Exception as error:
             raise VectorStoreError(f"Vector-store count failed: {error}") from error
 
+    def list_documents(self) -> list[dict[str, int | str]]:
+        """Aggregate indexed document sources with chunk and distinct page counts."""
+        try:
+            result = self._collection.get(include=["metadatas"])
+            docs: dict[str, dict] = {}
+            for metadata in result.get("metadatas") or []:
+                if not isinstance(metadata, dict):
+                    continue
+                source = str(metadata.get("source") or "Unknown")
+                entry = docs.setdefault(source, {"source": source, "chunks": 0, "pages": set()})
+                entry["chunks"] += 1
+                page = metadata.get("page")
+                if page is not None:
+                    entry["pages"].add(page)
+            return [
+                {
+                    "source": item["source"],
+                    "chunks": item["chunks"],
+                    "pages": len(item["pages"]),
+                }
+                for item in sorted(docs.values(), key=lambda d: d["source"].casefold())
+            ]
+        except Exception as error:
+            raise VectorStoreError(f"Vector-store document listing failed: {error}") from error
+
     def corpus_fingerprint(self) -> str:
         """Hash current text and citation metadata, including same-ID edits."""
         try:

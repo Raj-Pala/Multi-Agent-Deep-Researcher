@@ -94,7 +94,7 @@ def test_live_progress_console_and_no_recomputation(kind, rag_disabled, web_erro
         if rag_disabled:
             app.checkbox(key='use_rag').uncheck().run()
         app.text_area(key='research_query').set_value('question')
-        next(button for button in app.button if button.label == 'Research').click().run()
+        next(button for button in app.button if button.label == 'Start Research').click().run()
         assert not app.exception
         text = '\n'.join(row.value for row in app.text)
         assert f'✓ Routing — {result.routing.selected_route.upper()}' in text
@@ -158,7 +158,7 @@ def test_error_panel_and_console_hide_raw_details(raises):
          patch('agents.run_research_detailed', side_effect=backend):
         app = AppTest.from_file(APP, default_timeout=30).run()
         app.text_area(key='research_query').set_value('question')
-        next(button for button in app.button if button.label == 'Research').click().run()
+        next(button for button in app.button if button.label == 'Start Research').click().run()
     assert not app.exception and app.error
     assert app.get('status')[0].label == 'Research failed'
     text = '\n'.join(item.value for kind in ('text', 'markdown', 'error') for item in app.get(kind))

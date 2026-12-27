@@ -5,6 +5,8 @@ from typing import Protocol
 
 import ollama
 
+from routing.models import get_ollama_base_url
+
 
 class EmbeddingError(RuntimeError):
     """Ollama was unavailable or returned invalid embeddings."""
@@ -35,11 +37,12 @@ class OllamaEmbeddingProvider:
     def __init__(
         self,
         model: str = "qwen3-embedding:0.6b",
-        base_url: str = "http://localhost:11434",
+        base_url: str | None = None,
         timeout: float = 120.0,
     ):
         self.model = model
-        self._client = ollama.Client(host=base_url, timeout=timeout)
+        self.base_url = (base_url or get_ollama_base_url()).strip().rstrip("/")
+        self._client = ollama.Client(host=self.base_url, timeout=timeout)
         self._dimension: int | None = None
 
     def embed_text(self, text: str) -> list[float]:

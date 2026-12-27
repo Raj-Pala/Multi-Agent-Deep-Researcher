@@ -7,6 +7,7 @@ from urllib.request import urlopen
 
 from evaluation.reporting import write_reports
 from evaluation.runner import Runner, output_lock
+from routing.models import get_ollama_base_url
 
 
 def main(argv=None):
@@ -26,7 +27,7 @@ def main(argv=None):
         if not args.report_only:
             if "local_models" not in runner.run_result.environment:
                 try:
-                    with urlopen("http://localhost:11434/api/tags", timeout=10) as response:
+                    with urlopen(f"{get_ollama_base_url()}/api/tags", timeout=10) as response:
                         tags = json.load(response)
                     names = {value.removeprefix("ollama/") for key, value in runner.run_result.configuration.items()
                              if key in ("searcher", "fast_synthesis", "quality_synthesis", "embedding_model")}

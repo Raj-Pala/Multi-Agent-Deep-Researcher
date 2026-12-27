@@ -1,75 +1,7 @@
-# Virtual environments
-.venv/
-.venv-1/
 venv/
-env/
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Environment variables
 .env
-.env.*
-!.env.example
-
-# Local credentials and Streamlit runtime state
-.streamlit/secrets.toml
-.streamlit/cache/
-.streamlit/runtime/
-.aws/
-credentials*.json
-*.pem
-*.key
-
-# Local validation and temporary files
+__pycache__/
+*.pyc
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-htmlcov/
-.coverage
-.coverage.*
-validation_logs/
-*.tmp
-*.bak
-research_upload_*/
-
-# Runtime SQLite files, including journals outside the default data directories
-*.db
-*.db-wal
-*.db-shm
-*.db-journal
-*.sqlite
-*.sqlite-*
-*.sqlite3
-*.sqlite3-*
-
-# Downloaded model files
-data/chroma/
-data/semantic_cache/
-data/metrics/
-models/
-.ollama/
-*.gguf
-*.safetensors
-*.onnx
-*.pt
-*.pth
-
-# IDE
-.vscode/
-.idea/
-
-# Logs
-*.log
-logs/
-
-# Build
-build/
-dist/
-*.egg-info/
-
-# OS
 .DS_Store
-Thumbs.db
+chroma_db/

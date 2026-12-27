@@ -2,6 +2,15 @@
 
 from dataclasses import dataclass
 from enum import Enum
+import os
+
+
+DEFAULT_OLLAMA_BASE_URL = 'http://localhost:11434'
+
+
+def get_ollama_base_url() -> str:
+    """Resolve the Ollama host URL from OLLAMA_BASE_URL with a safe local default."""
+    return (os.getenv('OLLAMA_BASE_URL') or DEFAULT_OLLAMA_BASE_URL).strip().rstrip('/')
 
 
 SEARCH_MODEL = 'ollama/qwen2.5:3b'

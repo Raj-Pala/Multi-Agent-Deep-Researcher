@@ -25,6 +25,10 @@ class RAGService:
         """Return stored chunks without contacting the embedding model."""
         return self.vector_store.count()
 
+    def list_documents(self) -> list[dict[str, int | str]]:
+        """Return indexed document summaries without contacting the embedding model."""
+        return self.vector_store.list_documents()
+
     def corpus_fingerprint(self) -> str:
         """Deterministic content identity without embedding or retrieval."""
         return self.vector_store.corpus_fingerprint()

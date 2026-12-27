@@ -25,23 +25,24 @@ class AppTests(unittest.TestCase):
         with patch("agents.run_research_detailed", return_value=result) as research:
             app = AppTest.from_file(APP, default_timeout=30).run()
             self.assertFalse(app.exception)
-            self.assertEqual(len(app.get("file_uploader")), 1)
             self.assertTrue(app.checkbox(key="use_rag").value)
             self.assertTrue(app.toggle(key="use_cache").value)
             self.assertEqual(app.selectbox(key="model_route").value, "Auto")
             self.assertEqual(app.selectbox(key="model_route").options, ["Auto", "Fast", "Quality"])
-            self.assertIn("Stored chunks: 2", [c.value for c in app.caption])
             self.service.ingest_file.assert_not_called()
             app.checkbox(key="use_rag").uncheck().run()
             app.toggle(key="use_cache").set_value(False).run()
             app.text_area(key="research_query").set_value("codename")
-            next(b for b in app.button if b.label == "Research").click().run()
+            next(b for b in app.button if b.label == "Start Research").click().run()
             self.assertFalse(app.exception)
             research.assert_called_once_with("codename", use_rag=False, use_cache=False, model_route="auto",
                                              progress_callback=ANY)
             self.assertTrue(callable(research.call_args.kwargs['progress_callback']))
             self.assertIn("Answer [Document: notes.md]", [m.value for m in app.markdown])
             self.assertIs(app.session_state.research_execution, result)
+            app.button(key="nav_kb").click().run()
+            self.assertEqual(len(app.get("file_uploader")), 1)
+            self.assertIn("Stored chunks: 2", [c.value for c in app.caption])
 
     def test_manual_routes_reach_canonical_backend_without_automatic_research(self):
         for label in ("Fast", "Quality"):
@@ -51,7 +52,7 @@ class AppTests(unittest.TestCase):
                 self.assertFalse(app.exception)
                 research.assert_not_called()
                 app.text_area(key="research_query").set_value("What is MCP?")
-                next(b for b in app.button if b.label == "Research").click().run()
+                next(b for b in app.button if b.label == "Start Research").click().run()
                 self.assertFalse(app.exception)
                 research.assert_called_once_with("What is MCP?", use_rag=True, use_cache=True,
                                                  model_route=label.lower(), progress_callback=ANY)
@@ -73,6 +74,7 @@ class AppTests(unittest.TestCase):
                 self.service.ingest_file.reset_mock()
                 self.service.ingest_file.side_effect = ingest
                 app = AppTest.from_file(APP, default_timeout=30).run()
+                app.button(key="nav_kb").click().run()
                 self.service.ingest_file.assert_not_called()
                 app.button(key="add_documents").click().run()
                 self.assertFalse(app.exception)
@@ -85,9 +87,11 @@ class AppTests(unittest.TestCase):
     def test_unavailable_corpus_preserves_research_ui(self):
         with patch("rag.context.get_default_rag_service", side_effect=RuntimeError("store offline")):
             app = AppTest.from_file(APP, default_timeout=30).run()
-        self.assertFalse(app.exception)
-        self.assertTrue(app.warning)
-        self.assertEqual(len(app.text_area), 1)
+            self.assertFalse(app.exception)
+            self.assertEqual(len(app.text_area), 1)
+            app.button(key="nav_kb").click().run()
+            self.assertFalse(app.exception)
+            self.assertTrue(app.warning)
 
     def test_error_and_exception_do_not_render_stale_answer(self):
         for error in (None, RuntimeError('backend offline')):
@@ -96,7 +100,7 @@ class AppTests(unittest.TestCase):
                 app = AppTest.from_file(APP, default_timeout=30).run()
                 app.session_state.research_result = 'stale answer'
                 app.text_area(key='research_query').set_value('MCP')
-                next(b for b in app.button if b.label == 'Research').click().run()
+                next(b for b in app.button if b.label == 'Start Research').click().run()
                 self.assertFalse(app.exception)
                 self.assertTrue(app.error)
                 self.assertIsNone(app.session_state.research_result)
@@ -105,14 +109,14 @@ class AppTests(unittest.TestCase):
         result = execution_result('complex')
         with patch('agents.run_research_detailed', return_value=result) as research:
             app = AppTest.from_file(APP, default_timeout=30).run()
-            self.assertEqual([tab.label for tab in app.tabs], ['Research', 'Analytics'])
+            self.assertEqual([b.label for b in app.button if b.key and b.key.startswith('nav_')],
+                             ['Research', 'Knowledge Base', 'Analytics'])
             app.text_area(key='research_query').set_value('compare protocols')
-            next(b for b in app.button if b.label == 'Research').click().run()
+            next(b for b in app.button if b.label == 'Start Research').click().run()
             app.run()
-            app.session_state.console_view = 'Analytics'
-            app.run()
+            app.button(key='nav_analytics').click().run()
             app.button(key='refresh_analytics').click().run()
-            app.session_state.console_view = 'Research'
+            app.button(key='nav_research').click().run()
             app.selectbox(key='model_route').select('Quality').run()
             self.assertFalse(app.exception)
             research.assert_called_once()
@@ -125,10 +129,12 @@ class AppTests(unittest.TestCase):
         with patch('observability.store.get_default_metrics_store', side_effect=OSError('SECRET')), \
              patch('agents.run_research_detailed', return_value=execution_result()) as research:
             app = AppTest.from_file(APP, default_timeout=30).run()
+            app.button(key='nav_analytics').click().run()
             self.assertFalse(app.exception)
             self.assertTrue(app.warning)
+            app.button(key='nav_research').click().run()
             app.text_area(key='research_query').set_value('MCP')
-            next(b for b in app.button if b.label == 'Research').click().run()
+            next(b for b in app.button if b.label == 'Start Research').click().run()
             self.assertFalse(app.exception)
             research.assert_called_once()
             self.assertIn('Postprocessed final research answer', '\n'.join(m.value for m in app.markdown))
@@ -137,7 +143,7 @@ class AppTests(unittest.TestCase):
         with patch('agents.run_research_detailed') as research:
             app = AppTest.from_file(APP, default_timeout=30).run()
             app.text_area(key='research_query').set_value('   ')
-            next(b for b in app.button if b.label == 'Research').click().run()
+            next(b for b in app.button if b.label == 'Start Research').click().run()
             self.assertTrue(app.warning)
             research.assert_not_called()
 
